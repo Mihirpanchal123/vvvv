@@ -2,6 +2,7 @@ import { INGREDIENT_MAP } from "@/lib/data/ingredients";
 import { scaleNutrients } from "@/lib/domain/nutrients";
 import {
   FODMAP_LABELS,
+  GUT_FLAG_LABELS,
   type NutrientVector,
   type RecipeInfo,
   type ResolvedRules,
@@ -45,6 +46,16 @@ export function recipeExclusions(info: RecipeInfo, rules: ResolvedRules): string
   if (disliked.length) reasons.push(`Contains ${disliked.join(", ")} (disliked)`);
 
   if (rules.avoidPhosphateAdditives && info.phosphateAdditive) reasons.push("Contains phosphate additives");
+
+  // Digestive conditions: name the offending ingredients so the user can see why.
+  for (const flag of rules.avoidGut ?? []) {
+    if (!info.gut.includes(flag)) continue;
+    const names = info.recipe.ingredients
+      .map((l) => INGREDIENT_MAP.get(l.id))
+      .filter((ing) => ing?.gut?.includes(flag))
+      .map((ing) => ing!.name.toLowerCase());
+    reasons.push(`${GUT_FLAG_LABELS[flag]}: ${names.join(", ")}`);
+  }
 
   if (!info.recipe.slots.some((s) => rules.slots.includes(s))) reasons.push("Not a meal type in your plan");
 

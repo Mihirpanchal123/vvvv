@@ -51,14 +51,53 @@ export type Allergen = (typeof ALLERGENS)[number];
 export const SLOTS = ["breakfast", "lunch", "dinner", "snack"] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export const DIETS = ["diabetic", "ckd", "fodmap"] as const;
+export const DIETS = ["diabetic", "ckd", "fodmap", "ibd", "reflux", "celiac", "diverticular", "gastroparesis"] as const;
 export type DietId = (typeof DIETS)[number];
+
+/** Short display names for each diet (badges, reports). */
+export const DIET_NAMES: Record<DietId, string> = {
+  diabetic: "Diabetes",
+  ckd: "Kidney (CKD)",
+  fodmap: "Low-FODMAP",
+  ibd: "Crohn's / colitis (IBD)",
+  reflux: "Reflux / ulcer",
+  celiac: "Coeliac (gluten-free)",
+  diverticular: "Diverticular disease",
+  gastroparesis: "Gastroparesis",
+};
 
 export const CKD_STAGES = ["3a", "3b", "4", "5", "hemodialysis", "peritoneal"] as const;
 export type CkdStage = (typeof CKD_STAGES)[number];
 
 export const FODMAP_PHASES = ["elimination", "reintroduction", "personalization"] as const;
 export type FodmapPhase = (typeof FODMAP_PHASES)[number];
+
+export const IBD_TYPES = ["crohns", "uc"] as const;
+export type IbdType = (typeof IBD_TYPES)[number];
+
+export const IBD_PHASES = ["remission", "flare"] as const;
+export type IbdPhase = (typeof IBD_PHASES)[number];
+
+export const DIVERTICULAR_PHASES = ["longterm", "recovery"] as const;
+export type DiverticularPhase = (typeof DIVERTICULAR_PHASES)[number];
+
+/** Reflux / gastritis / ulcer triggers the user can choose to avoid. */
+export const REFLUX_TRIGGERS = ["acidic", "fatty", "allium"] as const;
+export type RefluxTrigger = (typeof REFLUX_TRIGGERS)[number];
+
+/**
+ * Food properties that digestive conditions restrict. Ingredients carry these flags; when the user's rules
+ * avoid a flag, any recipe containing an ingredient with that flag is excluded.
+ */
+export const GUT_FLAGS = ["gluten", "residue", "acidic", "allium"] as const;
+export type GutFlag = (typeof GUT_FLAGS)[number];
+
+export const GUT_FLAG_LABELS: Record<GutFlag, string> = {
+  gluten: "Gluten",
+  residue: "High-residue foods",
+  acidic: "Acidic foods",
+  allium: "Onion / garlic",
+};
 
 export const AISLES = [
   "produce",
@@ -99,6 +138,11 @@ export interface Ingredient {
   /** Max grams per serving that is still low for each FODMAP group. 0 = high at any practical amount. */
   fodmap?: Partial<Record<FodmapGroup, number>>;
   allergens?: Allergen[];
+  /**
+   * Digestive flags. gluten: wheat, barley or rye. residue: skins, seeds, nuts, hulls, whole grains, legumes,
+   * tough or fibrous vegetables. acidic: citrus fruit, tomato, pineapple. allium: onion, garlic.
+   */
+  gut?: GutFlag[];
   /** Inherently contains phosphate additives (excluded for CKD). */
   phosphateAdditive?: boolean;
   /** Some brands add phosphates/sodium; shown as a shopping note. */
@@ -143,6 +187,8 @@ export interface RecipeInfo {
   allergens: Allergen[];
   phosphateAdditive: boolean;
   leached: boolean;
+  /** Digestive flags carried by any of its ingredients. */
+  gut: GutFlag[];
   /** Non-staple ingredient ids, used for the shared-groceries reward. */
   keyIngredients: string[];
 }
@@ -159,7 +205,7 @@ export interface Labs {
 }
 
 export type LimitScope = "day" | Slot;
-export type LimitSource = "general" | "diabetic" | "ckd" | "fodmap" | "labs" | "user" | "clinician";
+export type LimitSource = "general" | DietId | "labs" | "user" | "clinician";
 
 export interface LimitOverride {
   scope: LimitScope;
@@ -180,6 +226,12 @@ export interface UserProfile {
   fodmapPhase?: FodmapPhase;
   /** Groups the user reacted to during reintroduction (used in personalization). */
   fodmapTriggers?: FodmapGroup[];
+  ibdType?: IbdType;
+  ibdPhase?: IbdPhase;
+  /** A narrowing of the bowel (usually Crohn's). Keeps the diet low-residue even in remission. */
+  ibdStricture?: boolean;
+  refluxTriggers?: RefluxTrigger[];
+  diverticularPhase?: DiverticularPhase;
   allergies: Allergen[];
   dislikedIngredients: string[];
   householdSize: number;
@@ -206,6 +258,8 @@ export interface ResolvedRules {
   fodmapRestricted: FodmapGroup[];
   excludeAllergens: Allergen[];
   excludeIngredients: string[];
+  /** Digestive flags whose ingredients are never planned. Missing on plans saved before digestive diets existed. */
+  avoidGut?: GutFlag[];
   avoidPhosphateAdditives: boolean;
   preferLowGlycemic: boolean;
   diets: DietId[];

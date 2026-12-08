@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { DownloadMenu, downloadText } from "@/components/download-menu";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader, Select, Spinner } from "@/components/ui";
+import { groceryCsv } from "@/lib/export/csv";
+import { fileStem } from "@/lib/export/data";
 import { dayLabel } from "@/lib/client/plan-utils";
 import { buildGroceryList, groceryListToText, type GroceryItem } from "@/lib/grocery/build";
 import { setState, useAppState } from "@/lib/store/app-state";
@@ -52,6 +55,8 @@ export default function GroceryPage() {
   const togglePantry = (id: string) =>
     setState((s) => ({ ...s, pantry: s.pantry.includes(id) ? s.pantry.filter((p) => p !== id) : [...s.pantry, id] }));
 
+  const subtitle = `${RANGES[range].label} (from ${dayLabel(plan, 0, "long")}) · for ${profile.householdSize} ${profile.householdSize === 1 ? "person" : "people"}`;
+
   async function copy() {
     const text = `Grocery list — ${RANGES[range].label} (${dayLabel(plan!, 0, "long")})\n\n${groceryListToText(list!)}`;
     try {
@@ -75,6 +80,23 @@ export default function GroceryPage() {
         actions={
           <>
             <Button variant="secondary" onClick={copy}>{copied ? "Copied!" : "Copy / share"}</Button>
+            <DownloadMenu
+              options={[
+                {
+                  label: "Grocery list (PDF)",
+                  description: `${RANGES[range].label}, with tick boxes and label tips`,
+                  run: async () => {
+                    const { downloadGroceryPdf } = await import("@/lib/export/pdf");
+                    await downloadGroceryPdf(list, subtitle, `${fileStem(`grocery-list-${range}`, plan)}.pdf`);
+                  },
+                },
+                {
+                  label: "Grocery list (spreadsheet)",
+                  description: "CSV for Excel, Numbers or Google Sheets",
+                  run: () => downloadText(groceryCsv(list), `${fileStem(`grocery-list-${range}`, plan)}.csv`, "text/csv;charset=utf-8"),
+                },
+              ]}
+            />
             <Button variant="secondary" onClick={() => window.print()}>Print</Button>
           </>
         }

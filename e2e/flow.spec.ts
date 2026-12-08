@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 type StoredDay = { day: number; hasHardViolation: boolean; meals: { slot: string; recipeId: string; locked?: boolean }[] };
@@ -128,6 +129,39 @@ test("low-FODMAP: excluded recipes are explained and reintroduction can be run",
   await page.getByRole("button", { name: "It's a trigger for me" }).click();
   await expect(page.getByText("trigger", { exact: true })).toBeVisible();
   await expect(page.getByText(/Wait \d+ more day/)).toBeVisible();
+
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+test("Crohn's flare + coeliac: low-residue, gluten-free plan with reasons", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/onboarding");
+  await page.getByLabel(/Crohn's disease or ulcerative colitis/).check();
+  await page.getByLabel(/^Flare/).check();
+  await page.getByLabel(/^Coeliac disease/).check();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Continue" }).click();
+
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /Fibre.*≤ 15 g/ })).toBeVisible();
+  await expect(page.getByText(/Left out of every meal: gluten.*high-residue/)).toBeVisible();
+  await page.getByRole("button", { name: "Create my meal plan" }).click();
+  await expect(page).toHaveURL(/\/plan$/, { timeout: 30_000 });
+  await expect(page.getByText("Crohn's / colitis (IBD)")).toBeVisible();
+
+  // Downloads: a real PDF and a CSV with every meal.
+  await page.locator("summary", { hasText: "Download" }).click();
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Full plan \(PDF\)/ }).click()]);
+  expect(pdf.suggestedFilename()).toMatch(/^medplate-meal-plan-\d{4}-\d{2}-\d{2}\.pdf$/);
+  const pdfBytes = readFileSync((await pdf.path())!);
+  expect(pdfBytes.subarray(0, 5).toString()).toBe("%PDF-");
+  await page.locator("summary", { hasText: "Download" }).click();
+  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Meal plan \(spreadsheet\)/ }).click()]);
+  const csvText = readFileSync((await csv.path())!, "utf8");
+  expect(csvText.split("\r\n").filter((l) => /,(Breakfast|Lunch|Dinner|Snack),/.test(l))).toHaveLength(28);
+
+  await page.goto("/recipes/spaghetti-bolognese");
+  await expect(page.getByText("Not planned for you")).toBeVisible();
+  await expect(page.getByText(/Gluten: wheat pasta/)).toBeVisible();
 
   expect(errors, errors.join("\n")).toEqual([]);
 });

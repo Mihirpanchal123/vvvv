@@ -310,7 +310,7 @@ export function generateWeekPlan(rules: ResolvedRules, opts: PlanOptions = {}): 
   if (plans.length && avgKcal < rules.energyTarget * ENERGY_SHORTFALL_WARN) {
     warnings.push(
       `This plan averages ${Math.round(avgKcal).toLocaleString("en-US")} kcal/day against a ${rules.energyTarget.toLocaleString("en-US")} kcal target — your limits leave little room for extra food. ` +
-        "Ask your dietitian about adding energy from unsalted fats (olive oil, unsalted butter) or a renal-appropriate supplement.",
+        energyShortfallAdvice(rules),
     );
   }
 
@@ -322,4 +322,15 @@ export function generateWeekPlan(rules: ResolvedRules, opts: PlanOptions = {}): 
     rulesSnapshot: rules,
     warnings,
   };
+}
+
+/** Diet-appropriate suggestion for closing an energy gap. */
+function energyShortfallAdvice(rules: ResolvedRules): string {
+  if (rules.diets.includes("ckd")) {
+    return "Ask your dietitian about adding energy from unsalted fats (olive oil, unsalted butter) or a renal-appropriate supplement.";
+  }
+  if (rules.diets.includes("gastroparesis")) {
+    return "Ask your dietitian about liquid nutrition (smoothies, soups or nutrition drinks), which leaves the stomach faster than solid food.";
+  }
+  return "Ask your dietitian about adding energy-dense foods or a nutrition supplement.";
 }

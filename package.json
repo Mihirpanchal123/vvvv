@@ -16,6 +16,8 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "javascript-lp-solver": "^1.0.3",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "next": "^15.5.29",
     "react": "^19.1.10",
     "react-dom": "^19.1.10",

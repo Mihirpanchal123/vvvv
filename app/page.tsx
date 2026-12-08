@@ -40,10 +40,22 @@ const DIETS = [
     title: "Low-FODMAP",
     body: "Portion-aware thresholds that add up across every ingredient in a meal, plus guided reintroduction and a personalised phase.",
   },
+  {
+    title: "Crohn's & ulcerative colitis",
+    body: "Low-residue meals during a flare or with a stricture: no nuts, seeds, skins or tough vegetables, a fibre cap and extra protein. A fibre-rich Mediterranean style in remission.",
+  },
+  {
+    title: "Reflux, gastritis & ulcers",
+    body: "Leaves out the triggers you choose (tomato and citrus, onion and garlic) and keeps each meal moderate in fat.",
+  },
+  {
+    title: "Coeliac, diverticular & gastroparesis",
+    body: "Strictly gluten-free with label tips, low-fibre recovery or high-fibre long-term plans for diverticular disease, and low-fibre, lower-fat meals for slow stomach emptying.",
+  },
 ];
 
 const STEPS = [
-  ["Tell us your diet", "Pick one or more diets, your CKD stage or FODMAP phase, allergies and dislikes. Add lab values or limits from your dietitian if you have them."],
+  ["Tell us your diet", "Pick one or more diets and your stage or phase (CKD stage, FODMAP phase, IBD flare or remission), plus allergies and dislikes. Add lab values or limits from your dietitian if you have them."],
   ["Get a week that fits", "An optimiser picks meals and portion sizes that keep every day inside your medical limits, explaining how each meal fits."],
   ["Shop once", "A grocery list sorted by aisle, with diet-specific label tips like “no salt added” or “avoid phos- additives.”"],
 ];
@@ -59,8 +71,9 @@ export default function Home() {
             A week of meals that respects your limits — not just your calories.
           </h1>
           <p className="mt-4 max-w-xl text-lg text-muted text-pretty">
-            MedPlate builds weekly plans for diabetic, kidney-disease and low-FODMAP diets — including combinations like diabetes
-            with CKD — and turns them into a grocery list.
+            MedPlate builds weekly plans for diabetic, kidney-disease and digestive diets (low-FODMAP, Crohn's and colitis,
+            reflux and ulcers, coeliac and more), including combinations like diabetes with CKD, and turns them into a
+            grocery list.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/onboarding" className="rounded-lg bg-brand px-5 py-3 font-medium text-brand-ink hover:bg-brand-hover">

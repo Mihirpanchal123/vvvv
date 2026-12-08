@@ -2,30 +2,31 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
+import { DownloadMenu, planDownloadOptions } from "@/components/download-menu";
 import { MealDetail } from "@/components/meal-detail";
 import { fmtAmount, NutrientMeter } from "@/components/nutrient-meter";
 import { Badge, Button, ButtonLink, Card, Modal, Notice, PageHeader, Spinner, type ModalHandle } from "@/components/ui";
 import { dayLabel, dayStatus } from "@/lib/client/plan-utils";
 import { cleanProfile, requestPlan, requestSwaps, type SwapChoice } from "@/lib/client/api";
-import type { Nutrient, PlannedMeal, ResolvedRules, Slot, WeekPlan } from "@/lib/domain/types";
+import { DIET_NAMES, type Nutrient, type PlannedMeal, type ResolvedRules, type Slot, type WeekPlan } from "@/lib/domain/types";
 import { mealNutrients } from "@/lib/engine/evaluate";
 import { keyNutrients } from "@/lib/engine/explain";
 import { getRecipeInfo } from "@/lib/engine/recipe-info";
 import { limitsFor, resolveRules } from "@/lib/rules/resolve";
 import { setState, useAppState } from "@/lib/store/app-state";
 
-const DIET_NAMES = { diabetic: "Diabetes", ckd: "Kidney (CKD)", fodmap: "Low-FODMAP" } as const;
-
 function cardNutrients(rules: ResolvedRules): Nutrient[] {
   const list: Nutrient[] = ["kcal"];
   if (rules.diets.includes("diabetic")) list.push("carb");
   else list.push("protein");
+  // Low-residue and high-fibre gut diets: fibre is the number to watch.
+  if (rules.limits.some((l) => l.nutrient === "fiber" && l.scope === "day" && l.source !== "diabetic")) list.push("fiber");
   list.push("sodium");
   if (rules.diets.includes("ckd")) list.push("potassium", "phosphorus");
   return list;
 }
 
-const SHORT: Partial<Record<Nutrient, string>> = { kcal: "", carb: "carbs", protein: "protein", sodium: "Na", potassium: "K", phosphorus: "P" };
+const SHORT: Partial<Record<Nutrient, string>> = { kcal: "", carb: "carbs", protein: "protein", fiber: "fibre", sodium: "Na", potassium: "K", phosphorus: "P" };
 
 export default function PlanPage() {
   const { state, ready } = useAppState();
@@ -42,8 +43,8 @@ export default function PlanPage() {
   const rules = plan?.rulesSnapshot;
   const stale =
     !!rules && !!currentRules &&
-    JSON.stringify([rules.limits, rules.fodmapRestricted, rules.excludeAllergens, rules.excludeIngredients, rules.slots]) !==
-      JSON.stringify([currentRules.limits, currentRules.fodmapRestricted, currentRules.excludeAllergens, currentRules.excludeIngredients, currentRules.slots]);
+    JSON.stringify([rules.limits, rules.fodmapRestricted, rules.avoidGut ?? [], rules.excludeAllergens, rules.excludeIngredients, rules.slots]) !==
+      JSON.stringify([currentRules.limits, currentRules.fodmapRestricted, currentRules.avoidGut ?? [], currentRules.excludeAllergens, currentRules.excludeIngredients, currentRules.slots]);
 
   if (!ready) return <Spinner />;
   if (!profile) {
@@ -144,6 +145,7 @@ export default function PlanPage() {
             <Button variant="secondary" onClick={regenerate} disabled={busy} title="Locked meals are kept">
               {busy ? "Regenerating…" : "Regenerate week"}
             </Button>
+            <DownloadMenu options={planDownloadOptions({ profile, plan, pantry: state.pantry })} />
             <ButtonLink href="/grocery">Grocery list</ButtonLink>
           </>
         }

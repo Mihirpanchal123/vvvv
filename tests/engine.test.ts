@@ -150,3 +150,37 @@ describe("swapOptions & explainMeal", () => {
     expect(ex.slotChecks.every((c) => c.limit.scope === meal.slot)).toBe(true);
   });
 });
+
+describe("digestive conditions", () => {
+  it("never plans gluten for coeliac disease", () => {
+    const rules = resolveRules(profile({ diets: ["celiac"] }));
+    const plan = generateWeekPlan(rules, { seed: 5 });
+    for (const meal of plan.days.flatMap((d) => d.meals)) {
+      expect(getRecipeInfo(meal.recipeId).gut).not.toContain("gluten");
+      expect(getRecipeInfo(meal.recipeId).allergens).not.toContain("wheat");
+    }
+  });
+
+  it("keeps an IBD flare low-residue and under the fibre cap", () => {
+    const rules = resolveRules(profile({ diets: ["ibd"], ibdPhase: "flare" }));
+    const plan = generateWeekPlan(rules, { seed: 8 });
+    for (const day of plan.days) {
+      expect(day.totals.fiber).toBeLessThanOrEqual(15 + 1e-6);
+      for (const meal of day.meals) expect(getRecipeInfo(meal.recipeId).gut).not.toContain("residue");
+    }
+  });
+
+  it("names the ingredients behind a digestive exclusion", () => {
+    const rules = resolveRules(profile({ diets: ["celiac"] }));
+    const ex = buildCandidates(rules).excluded.find((e) => e.recipeId === "spaghetti-bolognese");
+    expect(ex?.reasons.join(" ")).toMatch(/Gluten: wheat pasta/);
+  });
+
+  it("explains low-residue preparation and shows fibre", () => {
+    const rules = resolveRules(profile({ diets: ["gastroparesis"] }));
+    const plan = generateWeekPlan(rules, { seed: 2, days: 1 });
+    const ex = explainMeal(rules, plan.days[0], plan.days[0].meals[0]);
+    expect(ex.rows.map((r) => r.nutrient)).toContain("fiber");
+    expect(ex.flags.join(" ")).toMatch(/Low-residue/);
+  });
+});

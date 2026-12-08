@@ -23,6 +23,10 @@ export function validateContent(): string[] {
     if (ing.per100g.fiber > ing.per100g.carb + 1e-9) problems.push(`Ingredient ${ing.id}: fibre exceeds carbohydrate`);
     if (ing.per100g.satFat > ing.per100g.fat + 1e-9) problems.push(`Ingredient ${ing.id}: saturated fat exceeds fat`);
     if (!ing.source) problems.push(`Ingredient ${ing.id}: missing source`);
+    // Coeliac safety: anything containing wheat must also be excluded as gluten.
+    if (ing.allergens?.includes("wheat") && !ing.gut?.includes("gluten")) {
+      problems.push(`Ingredient ${ing.id}: contains wheat but is not flagged as gluten`);
+    }
   }
 
   const recipeIds = new Set<string>();

@@ -23,6 +23,10 @@ const CKD_CANNED_NOTE = {
   diet: "ckd" as const,
   text: "Buy 'no salt added'; drain and rinse before use.",
 };
+const CELIAC_GF_NOTE = {
+  diet: "celiac" as const,
+  text: "Look for the certified gluten-free symbol.",
+};
 const CKD_BREAD_NOTE = {
   diet: "ckd" as const,
   text: "Check the label for phosphate leavening (e.g. 'sodium acid pyrophosphate').",
@@ -152,6 +156,7 @@ export const INGREDIENTS: Ingredient[] = [
     id: "rolled_oats", name: "Rolled oats", aisle: "grains-pasta", gi: 55,
     per100g: n({ kcal: 379, carb: 67.7, fiber: 10.1, protein: 13.2, fat: 6.5, satFat: 1.1, sodium: 6, potassium: 362, phosphorus: 410 }),
     fodmap: { fructan: 52, gos: 52 }, purchase: { kind: "package", unit: "bag (1 kg)", grams: 1000 }, source: USDA + FODMAP_SRC,
+    shoppingNotes: [{ diet: "celiac", text: "Buy oats labelled gluten-free; regular oats are usually contaminated with wheat. A few people with coeliac disease also react to pure oats." }],
   },
   {
     id: "white_rice", name: "White rice, long-grain (dry)", aisle: "grains-pasta", gi: 73,
@@ -159,24 +164,24 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "bag (1 kg)", grams: 1000 }, source: USDA,
   },
   {
-    id: "brown_rice", name: "Brown rice (dry)", aisle: "grains-pasta", gi: 68,
+    id: "brown_rice", name: "Brown rice (dry)", aisle: "grains-pasta", gut: ["residue"], gi: 68,
     per100g: n({ kcal: 367, carb: 76.2, fiber: 3.5, protein: 7.9, fat: 2.9, satFat: 0.6, sodium: 4, potassium: 223, phosphorus: 264 }),
     purchase: { kind: "package", unit: "bag (1 kg)", grams: 1000 }, source: USDA,
   },
   {
-    id: "quinoa", name: "Quinoa (dry)", aisle: "grains-pasta", gi: 53,
+    id: "quinoa", name: "Quinoa (dry)", aisle: "grains-pasta", gut: ["residue"], gi: 53,
     per100g: n({ kcal: 368, carb: 64.2, fiber: 7, protein: 14.1, fat: 6.1, satFat: 0.7, sodium: 5, potassium: 563, phosphorus: 457 }),
     purchase: { kind: "package", unit: "bag (500 g)", grams: 500 }, source: USDA,
   },
   {
-    id: "pasta", name: "Wheat pasta (dry)", aisle: "grains-pasta", allergens: ["wheat"], gi: 49,
+    id: "pasta", name: "Wheat pasta (dry)", aisle: "grains-pasta", gut: ["gluten"], allergens: ["wheat"], gi: 49,
     per100g: n({ kcal: 371, carb: 74.7, fiber: 3.2, protein: 13, fat: 1.5, satFat: 0.3, sodium: 6, potassium: 223, phosphorus: 189 }),
     fodmap: { fructan: 0 }, purchase: { kind: "package", unit: "box (500 g)", grams: 500 }, source: USDA + CONSERVATIVE,
   },
   {
     id: "gf_pasta", name: "Gluten-free rice/corn pasta (dry)", aisle: "grains-pasta", gi: 50,
     per100g: n({ kcal: 357, carb: 79, fiber: 2, protein: 7, fat: 1.5, satFat: 0.3, sodium: 4, potassium: 100, phosphorus: 120 }),
-    purchase: { kind: "package", unit: "box (340 g)", grams: 340 }, source: USDA,
+    purchase: { kind: "package", unit: "box (340 g)", grams: 340 }, shoppingNotes: [CELIAC_GF_NOTE], source: USDA,
   },
   {
     id: "rice_noodles", name: "Rice noodles (dry)", aisle: "grains-pasta", gi: 53,
@@ -184,19 +189,19 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "pack (400 g)", grams: 400 }, source: USDA,
   },
   {
-    id: "whole_wheat_bread", name: "Whole-wheat bread", aisle: "bakery", allergens: ["wheat"], gi: 74,
+    id: "whole_wheat_bread", name: "Whole-wheat bread", aisle: "bakery", gut: ["gluten", "residue"], allergens: ["wheat"], gi: 74,
     per100g: n({ kcal: 252, carb: 43, fiber: 6, addedSugar: 4, protein: 12.5, fat: 3.5, satFat: 0.7, sodium: 450, potassium: 250, phosphorus: 212 }),
     fodmap: { fructan: 0 }, labelCheck: ["phosphate"], shoppingNotes: [CKD_BREAD_NOTE],
     purchase: { kind: "package", unit: "loaf", grams: 600 }, source: USDA + CONSERVATIVE,
   },
   {
-    id: "white_bread", name: "White bread", aisle: "bakery", allergens: ["wheat"], gi: 75,
+    id: "white_bread", name: "White bread", aisle: "bakery", gut: ["gluten"], allergens: ["wheat"], gi: 75,
     per100g: n({ kcal: 266, carb: 49, fiber: 2.7, addedSugar: 5, protein: 8.9, fat: 3.3, satFat: 0.7, sodium: 490, potassium: 100, phosphorus: 99 }),
     fodmap: { fructan: 24 }, labelCheck: ["phosphate"], shoppingNotes: [CKD_BREAD_NOTE],
     purchase: { kind: "package", unit: "loaf", grams: 600 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "sourdough", name: "Sourdough bread (white wheat)", aisle: "bakery", allergens: ["wheat"], gi: 54,
+    id: "sourdough", name: "Sourdough bread (white wheat)", aisle: "bakery", gut: ["gluten"], allergens: ["wheat"], gi: 54,
     per100g: n({ kcal: 272, carb: 52, fiber: 2.2, protein: 10.8, fat: 2.4, satFat: 0.5, sodium: 600, potassium: 117, phosphorus: 94 }),
     fodmap: { fructan: 100 },
     shoppingNotes: [
@@ -216,7 +221,7 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "pack (~14 cakes)", grams: 130 }, source: USDA,
   },
   {
-    id: "popcorn_kernels", name: "Popcorn kernels (air-popped)", aisle: "grains-pasta", gi: 65,
+    id: "popcorn_kernels", name: "Popcorn kernels (air-popped)", aisle: "grains-pasta", gut: ["residue"], gi: 65,
     per100g: n({ kcal: 387, carb: 77.8, fiber: 14.5, protein: 13, fat: 4.5, satFat: 0.6, sodium: 8, potassium: 329, phosphorus: 358 }),
     purchase: { kind: "package", unit: "jar (850 g)", grams: 850 }, source: USDA,
   },
@@ -228,13 +233,13 @@ export const INGREDIENTS: Ingredient[] = [
 
   // ── Legumes ─────────────────────────────────────────────────────────────
   {
-    id: "chickpeas_canned", name: "Chickpeas, canned, no salt added", aisle: "canned-jarred", gi: 28,
+    id: "chickpeas_canned", name: "Chickpeas, canned, no salt added", aisle: "canned-jarred", gut: ["residue"], gi: 28,
     per100g: n({ kcal: 139, carb: 22.6, fiber: 6.4, protein: 7, fat: 2.6, satFat: 0.3, sodium: 24, potassium: 168, phosphorus: 113 }),
     fodmap: { gos: 42 }, shoppingNotes: [CKD_CANNED_NOTE, { diet: "fodmap", text: "Canned & rinsed chickpeas are lower FODMAP than dried." }],
     purchase: { kind: "package", unit: "can (240 g drained)", grams: 240 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "lentils_canned", name: "Lentils, canned, no salt added", aisle: "canned-jarred", gi: 32,
+    id: "lentils_canned", name: "Lentils, canned, no salt added", aisle: "canned-jarred", gut: ["residue"], gi: 32,
     per100g: n({ kcal: 114, carb: 20, fiber: 7.9, protein: 9, fat: 0.4, satFat: 0.1, sodium: 5, potassium: 369, phosphorus: 180 }),
     fodmap: { gos: 46 }, shoppingNotes: [CKD_CANNED_NOTE],
     purchase: { kind: "package", unit: "can (240 g drained)", grams: 240 }, source: USDA + FODMAP_SRC,
@@ -242,7 +247,7 @@ export const INGREDIENTS: Ingredient[] = [
 
   // ── Vegetables ──────────────────────────────────────────────────────────
   {
-    id: "broccoli", name: "Broccoli (heads)", aisle: "produce", gi: 15,
+    id: "broccoli", name: "Broccoli (heads)", aisle: "produce", gut: ["residue"], gi: 15,
     per100g: n({ kcal: 34, carb: 6.6, fiber: 2.6, protein: 2.8, fat: 0.4, sodium: 33, potassium: 316, phosphorus: 66 }),
     fodmap: { fructose: 75 }, purchase: { kind: "count", unit: "head", gramsEach: 350 }, source: USDA + FODMAP_SRC,
   },
@@ -267,7 +272,7 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "bag (140 g)", grams: 140 }, source: USDA,
   },
   {
-    id: "romaine", name: "Romaine lettuce", aisle: "produce",
+    id: "romaine", name: "Romaine lettuce", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 17, carb: 3.3, fiber: 2.1, protein: 1.2, fat: 0.3, sodium: 8, potassium: 247, phosphorus: 30 }),
     purchase: { kind: "count", unit: "head", gramsEach: 500 }, source: USDA,
   },
@@ -277,12 +282,12 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "count", unit: "cucumber", gramsEach: 300 }, source: USDA,
   },
   {
-    id: "tomato", name: "Tomatoes", aisle: "produce",
+    id: "tomato", name: "Tomatoes", aisle: "produce", gut: ["acidic"],
     per100g: n({ kcal: 18, carb: 3.9, fiber: 1.2, protein: 0.9, fat: 0.2, sodium: 5, potassium: 237, phosphorus: 24 }),
     fodmap: { fructose: 65 }, purchase: { kind: "count", unit: "medium tomato", gramsEach: 120 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "canned_tomatoes", name: "Diced tomatoes, canned, no salt added", aisle: "canned-jarred",
+    id: "canned_tomatoes", name: "Diced tomatoes, canned, no salt added", aisle: "canned-jarred", gut: ["acidic"],
     per100g: n({ kcal: 18, carb: 4, fiber: 1.9, protein: 0.8, fat: 0.1, sodium: 10, potassium: 191, phosphorus: 19 }),
     fodmap: { fructose: 92 }, shoppingNotes: [CKD_CANNED_NOTE],
     purchase: { kind: "package", unit: "can (400 g)", grams: 400 }, source: USDA + FODMAP_SRC,
@@ -293,17 +298,17 @@ export const INGREDIENTS: Ingredient[] = [
     fodmap: { sorbitol: 75 }, purchase: { kind: "weight" }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "cauliflower", name: "Cauliflower", aisle: "produce",
+    id: "cauliflower", name: "Cauliflower", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 25, carb: 5, fiber: 2, protein: 1.9, fat: 0.3, sodium: 30, potassium: 299, phosphorus: 44 }),
     fodmap: { mannitol: 0 }, purchase: { kind: "count", unit: "head", gramsEach: 600 }, source: USDA + CONSERVATIVE,
   },
   {
-    id: "cabbage", name: "Green cabbage", aisle: "produce",
+    id: "cabbage", name: "Green cabbage", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 25, carb: 5.8, fiber: 2.5, protein: 1.3, fat: 0.1, sodium: 18, potassium: 170, phosphorus: 26 }),
     fodmap: { sorbitol: 75 }, purchase: { kind: "count", unit: "small head", gramsEach: 700 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "bok_choy", name: "Bok choy", aisle: "produce",
+    id: "bok_choy", name: "Bok choy", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 13, carb: 2.2, fiber: 1, protein: 1.5, fat: 0.2, sodium: 65, potassium: 252, phosphorus: 37 }),
     purchase: { kind: "count", unit: "head", gramsEach: 250 }, source: USDA,
   },
@@ -313,12 +318,12 @@ export const INGREDIENTS: Ingredient[] = [
     fodmap: { sorbitol: 75 }, purchase: { kind: "count", unit: "eggplant", gramsEach: 450 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "onion", name: "Onion", aisle: "produce",
+    id: "onion", name: "Onion", aisle: "produce", gut: ["allium"],
     per100g: n({ kcal: 40, carb: 9.3, fiber: 1.7, protein: 1.1, fat: 0.1, sodium: 4, potassium: 146, phosphorus: 29 }),
     fodmap: { fructan: 0 }, purchase: { kind: "count", unit: "medium onion", gramsEach: 150 }, source: USDA + CONSERVATIVE,
   },
   {
-    id: "garlic", name: "Garlic", aisle: "produce", pantryStaple: true,
+    id: "garlic", name: "Garlic", aisle: "produce", gut: ["allium"], pantryStaple: true,
     per100g: n({ kcal: 149, carb: 33, fiber: 2.1, protein: 6.4, fat: 0.5, sodium: 17, potassium: 401, phosphorus: 153 }),
     fodmap: { fructan: 0 }, purchase: { kind: "count", unit: "bulb", gramsEach: 50 }, source: USDA + CONSERVATIVE,
   },
@@ -329,12 +334,12 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "count", unit: "bunch", gramsEach: 100 }, source: USDA,
   },
   {
-    id: "mushrooms", name: "Button mushrooms", aisle: "produce",
+    id: "mushrooms", name: "Button mushrooms", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 22, carb: 3.3, fiber: 1, protein: 3.1, fat: 0.3, sodium: 5, potassium: 318, phosphorus: 86 }),
     fodmap: { mannitol: 0 }, purchase: { kind: "package", unit: "pack (250 g)", grams: 250 }, source: USDA + CONSERVATIVE,
   },
   {
-    id: "kale", name: "Kale", aisle: "produce",
+    id: "kale", name: "Kale", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 35, carb: 4.4, fiber: 4.1, protein: 2.9, fat: 1.5, sodium: 53, potassium: 348, phosphorus: 55 }),
     purchase: { kind: "count", unit: "bunch", gramsEach: 200 }, source: USDA,
   },
@@ -372,17 +377,17 @@ export const INGREDIENTS: Ingredient[] = [
 
   // ── Fruit ───────────────────────────────────────────────────────────────
   {
-    id: "blueberries", name: "Blueberries", aisle: "produce", gi: 53,
+    id: "blueberries", name: "Blueberries", aisle: "produce", gut: ["residue"], gi: 53,
     per100g: n({ kcal: 57, carb: 14.5, fiber: 2.4, protein: 0.7, fat: 0.3, sodium: 1, potassium: 77, phosphorus: 12 }),
     fodmap: { fructose: 125 }, purchase: { kind: "package", unit: "punnet (170 g)", grams: 170 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "strawberries", name: "Strawberries", aisle: "produce", gi: 41,
+    id: "strawberries", name: "Strawberries", aisle: "produce", gut: ["residue"], gi: 41,
     per100g: n({ kcal: 32, carb: 7.7, fiber: 2, protein: 0.7, fat: 0.3, sodium: 1, potassium: 153, phosphorus: 24 }),
     fodmap: { fructose: 65 }, purchase: { kind: "package", unit: "punnet (450 g)", grams: 450 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "raspberries", name: "Raspberries", aisle: "produce", gi: 32,
+    id: "raspberries", name: "Raspberries", aisle: "produce", gut: ["residue"], gi: 32,
     per100g: n({ kcal: 52, carb: 11.9, fiber: 6.5, protein: 1.2, fat: 0.7, sodium: 1, potassium: 151, phosphorus: 29 }),
     fodmap: { fructose: 60 }, purchase: { kind: "package", unit: "punnet (170 g)", grams: 170 }, source: USDA + FODMAP_SRC,
   },
@@ -392,22 +397,22 @@ export const INGREDIENTS: Ingredient[] = [
     fodmap: { fructan: 35 }, purchase: { kind: "count", unit: "banana", gramsEach: 118 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "apple", name: "Apple", aisle: "produce", gi: 36,
+    id: "apple", name: "Apple", aisle: "produce", gut: ["residue"], gi: 36,
     per100g: n({ kcal: 52, carb: 13.8, fiber: 2.4, protein: 0.3, fat: 0.2, sodium: 1, potassium: 107, phosphorus: 11 }),
     fodmap: { fructose: 0, sorbitol: 0 }, purchase: { kind: "count", unit: "apple", gramsEach: 180 }, source: USDA + CONSERVATIVE,
   },
   {
-    id: "orange", name: "Orange", aisle: "produce", gi: 43,
+    id: "orange", name: "Orange", aisle: "produce", gut: ["residue", "acidic"], gi: 43,
     per100g: n({ kcal: 47, carb: 11.8, fiber: 2.4, protein: 0.9, fat: 0.1, sodium: 0, potassium: 181, phosphorus: 14 }),
     fodmap: { fructose: 130 }, purchase: { kind: "count", unit: "orange", gramsEach: 140 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "grapes", name: "Grapes", aisle: "produce", gi: 59,
+    id: "grapes", name: "Grapes", aisle: "produce", gut: ["residue"], gi: 59,
     per100g: n({ kcal: 69, carb: 18.1, fiber: 0.9, protein: 0.7, fat: 0.2, sodium: 2, potassium: 191, phosphorus: 20 }),
     fodmap: { fructose: 150 }, purchase: { kind: "weight" }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "pineapple", name: "Pineapple", aisle: "produce", gi: 59,
+    id: "pineapple", name: "Pineapple", aisle: "produce", gut: ["residue", "acidic"], gi: 59,
     per100g: n({ kcal: 50, carb: 13.1, fiber: 1.4, protein: 0.5, fat: 0.1, sodium: 1, potassium: 109, phosphorus: 8 }),
     fodmap: { fructan: 140 }, purchase: { kind: "count", unit: "pineapple", gramsEach: 900 }, source: USDA + FODMAP_SRC,
   },
@@ -419,17 +424,17 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "jar (450 g)", grams: 450 }, source: USDA,
   },
   {
-    id: "almonds", name: "Almonds", aisle: "nuts-seeds", allergens: ["treenut"],
+    id: "almonds", name: "Almonds", aisle: "nuts-seeds", gut: ["residue"], allergens: ["treenut"],
     per100g: n({ kcal: 579, carb: 21.6, fiber: 12.5, protein: 21.2, fat: 49.9, satFat: 3.8, sodium: 1, potassium: 733, phosphorus: 481 }),
     fodmap: { gos: 12 }, purchase: { kind: "package", unit: "bag (200 g)", grams: 200 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "walnuts", name: "Walnuts", aisle: "nuts-seeds", allergens: ["treenut"],
+    id: "walnuts", name: "Walnuts", aisle: "nuts-seeds", gut: ["residue"], allergens: ["treenut"],
     per100g: n({ kcal: 654, carb: 13.7, fiber: 6.7, protein: 15.2, fat: 65.2, satFat: 6.1, sodium: 2, potassium: 441, phosphorus: 346 }),
     fodmap: { fructan: 30 }, purchase: { kind: "package", unit: "bag (200 g)", grams: 200 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "chia_seeds", name: "Chia seeds", aisle: "nuts-seeds",
+    id: "chia_seeds", name: "Chia seeds", aisle: "nuts-seeds", gut: ["residue"],
     per100g: n({ kcal: 486, carb: 42.1, fiber: 34.4, protein: 16.5, fat: 30.7, satFat: 3.3, sodium: 16, potassium: 407, phosphorus: 860 }),
     fodmap: { fructan: 24 }, purchase: { kind: "package", unit: "bag (300 g)", grams: 300 }, source: USDA + FODMAP_SRC,
   },
@@ -451,7 +456,7 @@ export const INGREDIENTS: Ingredient[] = [
     fodmap: { sorbitol: 60 }, purchase: { kind: "package", unit: "can (400 ml)", grams: 400 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "soy_sauce_low_na", name: "Soy sauce, reduced sodium", aisle: "oils-condiments", allergens: ["soy", "wheat"], pantryStaple: true,
+    id: "soy_sauce_low_na", name: "Soy sauce, reduced sodium", aisle: "oils-condiments", gut: ["gluten"], allergens: ["soy", "wheat"], pantryStaple: true,
     per100g: n({ kcal: 60, carb: 5.6, protein: 10.3, fat: 0.1, sodium: 3333, potassium: 200, phosphorus: 130 }),
     shoppingNotes: [{ diet: "ckd", text: "Still high in sodium — measure, don't pour." }],
     purchase: { kind: "package", unit: "bottle (250 ml)", grams: 290 }, source: USDA,
@@ -460,7 +465,10 @@ export const INGREDIENTS: Ingredient[] = [
     id: "chicken_broth_low_na", name: "Chicken broth, low sodium", aisle: "canned-jarred",
     per100g: n({ kcal: 6, carb: 0.4, protein: 1.1, fat: 0.2, sodium: 58, potassium: 70, phosphorus: 30, fluid: 98 }),
     fodmap: { fructan: 0 }, labelCheck: ["phosphate"],
-    shoppingNotes: [{ diet: "ckd", text: "Choose low-sodium and avoid broths listing potassium chloride or phosphates." }],
+    shoppingNotes: [
+      { diet: "ckd", text: "Choose low-sodium and avoid broths listing potassium chloride or phosphates." },
+      { diet: "celiac", text: "Check the label: some broths and stock cubes contain wheat or barley." },
+    ],
     purchase: { kind: "package", unit: "carton (1 L)", grams: 1000 }, source: USDA + "; most broths contain onion/garlic" + CONSERVATIVE,
   },
   {
@@ -523,14 +531,14 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "bottle (1 L)", grams: 920 }, source: USDA,
   },
   {
-    id: "macadamia", name: "Macadamia nuts, unsalted", aisle: "nuts-seeds", allergens: ["treenut"],
+    id: "macadamia", name: "Macadamia nuts, unsalted", aisle: "nuts-seeds", gut: ["residue"], allergens: ["treenut"],
     per100g: n({ kcal: 718, carb: 13.8, fiber: 8.6, protein: 7.9, fat: 75.8, satFat: 12, sodium: 5, potassium: 368, phosphorus: 188 }),
     fodmap: { fructan: 40 }, purchase: { kind: "package", unit: "bag (200 g)", grams: 200 },
     shoppingNotes: [{ diet: "ckd", text: "Macadamias are the most energy-dense, lowest-phosphorus nut — buy unsalted." }],
     source: USDA + FODMAP_SRC,
   },
   {
-    id: "pecans", name: "Pecans, unsalted", aisle: "nuts-seeds", allergens: ["treenut"],
+    id: "pecans", name: "Pecans, unsalted", aisle: "nuts-seeds", gut: ["residue"], allergens: ["treenut"],
     per100g: n({ kcal: 691, carb: 13.9, fiber: 9.6, protein: 9.2, fat: 72, satFat: 6.2, sodium: 0, potassium: 410, phosphorus: 277 }),
     fodmap: { fructan: 20 }, purchase: { kind: "package", unit: "bag (200 g)", grams: 200 }, source: USDA + FODMAP_SRC,
   },
@@ -554,7 +562,7 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "package", unit: "bag (500 g)", grams: 500 }, source: USDA,
   },
   {
-    id: "couscous", name: "Couscous (dry)", aisle: "grains-pasta", allergens: ["wheat"], gi: 65,
+    id: "couscous", name: "Couscous (dry)", aisle: "grains-pasta", gut: ["gluten"], allergens: ["wheat"], gi: 65,
     per100g: n({ kcal: 376, carb: 77.4, fiber: 5, protein: 12.8, fat: 0.6, satFat: 0.1, sodium: 10, potassium: 166, phosphorus: 170 }),
     fodmap: { fructan: 0 }, purchase: { kind: "package", unit: "box (500 g)", grams: 500 }, source: USDA + CONSERVATIVE,
   },
@@ -567,13 +575,13 @@ export const INGREDIENTS: Ingredient[] = [
     id: "gf_bread", name: "Gluten-free white bread", aisle: "bakery", gi: 70,
     per100g: n({ kcal: 254, carb: 47, fiber: 4, addedSugar: 4, protein: 4, fat: 5, satFat: 0.7, sodium: 470, potassium: 120, phosphorus: 110 }),
     labelCheck: ["phosphate"],
-    shoppingNotes: [CKD_BREAD_NOTE, { diet: "fodmap", text: "Check the label for inulin or chicory root (high FODMAP)." }],
+    shoppingNotes: [CKD_BREAD_NOTE, CELIAC_GF_NOTE, { diet: "fodmap", text: "Check the label for inulin or chicory root (high FODMAP)." }],
     purchase: { kind: "package", unit: "loaf", grams: 450 }, source: "Typical gluten-free white loaf (approx.)",
   },
 
   // ── Library expansion: produce ──────────────────────────────────────────
   {
-    id: "kiwi", name: "Kiwifruit", aisle: "produce", gi: 50,
+    id: "kiwi", name: "Kiwifruit", aisle: "produce", gut: ["residue"], gi: 50,
     per100g: n({ kcal: 61, carb: 14.7, fiber: 3, protein: 1.1, fat: 0.5, sodium: 3, potassium: 312, phosphorus: 34 }),
     fodmap: { fructose: 150 }, purchase: { kind: "count", unit: "kiwi", gramsEach: 75 }, source: USDA + FODMAP_SRC,
   },
@@ -583,7 +591,7 @@ export const INGREDIENTS: Ingredient[] = [
     fodmap: { fructan: 120 }, purchase: { kind: "count", unit: "melon", gramsEach: 900 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "mandarin", name: "Mandarin / clementine", aisle: "produce", gi: 47,
+    id: "mandarin", name: "Mandarin / clementine", aisle: "produce", gut: ["residue", "acidic"], gi: 47,
     per100g: n({ kcal: 53, carb: 13.3, fiber: 1.8, protein: 0.8, fat: 0.3, sodium: 2, potassium: 166, phosphorus: 20 }),
     fodmap: { fructose: 90 }, purchase: { kind: "count", unit: "mandarin", gramsEach: 75 }, source: USDA + FODMAP_SRC,
   },
@@ -593,7 +601,7 @@ export const INGREDIENTS: Ingredient[] = [
     purchase: { kind: "count", unit: "head", gramsEach: 550 }, source: USDA,
   },
   {
-    id: "radish", name: "Radishes", aisle: "produce",
+    id: "radish", name: "Radishes", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 16, carb: 3.4, fiber: 1.6, protein: 0.7, fat: 0.1, sodium: 39, potassium: 233, phosphorus: 20 }),
     purchase: { kind: "package", unit: "bunch", grams: 200 }, source: USDA,
   },
@@ -608,7 +616,7 @@ export const INGREDIENTS: Ingredient[] = [
     fodmap: { fructan: 150 }, purchase: { kind: "count", unit: "squash", gramsEach: 1000 }, source: USDA + FODMAP_SRC,
   },
   {
-    id: "bean_sprouts", name: "Mung bean sprouts", aisle: "produce",
+    id: "bean_sprouts", name: "Mung bean sprouts", aisle: "produce", gut: ["residue"],
     per100g: n({ kcal: 30, carb: 5.9, fiber: 1.8, protein: 3, fat: 0.2, sodium: 6, potassium: 149, phosphorus: 54 }),
     purchase: { kind: "package", unit: "bag (250 g)", grams: 250 }, source: USDA,
   },

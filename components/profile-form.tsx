@@ -7,18 +7,32 @@ import {
   AISLES,
   AISLE_LABELS,
   CKD_STAGES,
+  DIVERTICULAR_PHASES,
   FODMAP_GROUPS,
   FODMAP_LABELS,
+  IBD_PHASES,
+  IBD_TYPES,
   NUTRIENT_META,
+  REFLUX_TRIGGERS,
   SLOTS,
   type Allergen,
   type DietId,
+  type DiverticularPhase,
   type FodmapPhase,
+  type GutFlag,
+  type IbdPhase,
   type Limit,
   type ResolvedRules,
   type UserProfile,
 } from "@/lib/domain/types";
-import { CKD_STAGE_LABELS } from "@/lib/rules/profiles";
+import {
+  CKD_STAGE_LABELS,
+  DEFAULT_REFLUX_TRIGGERS,
+  DIVERTICULAR_PHASE_LABELS,
+  IBD_PHASE_LABELS,
+  IBD_TYPE_LABELS,
+  REFLUX_TRIGGER_LABELS,
+} from "@/lib/rules/profiles";
 import { Badge, ChoiceChip, Field, Input, Notice, Select } from "./ui";
 
 export const DEFAULT_PROFILE: UserProfile = {
@@ -40,6 +54,26 @@ const DIET_INFO: Record<DietId, { label: string; description: string }> = {
   diabetic: { label: "Diabetes (type 1, type 2 or prediabetes)", description: "Consistent carbs per meal, fibre, limited added sugar" },
   ckd: { label: "Chronic kidney disease", description: "Sodium, potassium, phosphorus and protein limits" },
   fodmap: { label: "Low-FODMAP (IBS)", description: "Portion-aware FODMAP thresholds by phase" },
+  ibd: { label: "Crohn's disease or ulcerative colitis (IBD)", description: "Low-residue during flares or with a stricture; fibre-rich in remission" },
+  reflux: { label: "Acid reflux (GERD), gastritis or stomach ulcer", description: "Avoids your trigger foods and large, fatty meals" },
+  celiac: { label: "Coeliac disease", description: "Strictly gluten-free: no wheat, barley or rye" },
+  diverticular: { label: "Diverticular disease or diverticulitis", description: "Low-fibre while recovering, high-fibre long term" },
+  gastroparesis: { label: "Gastroparesis (slow stomach emptying)", description: "Low fibre, no tough or fibrous foods, low fat per meal" },
+};
+
+const DIET_GROUPS: { title: string; diets: DietId[] }[] = [
+  { title: "Blood sugar & kidneys", diets: ["diabetic", "ckd"] },
+  { title: "Digestive (gut) conditions", diets: ["fodmap", "ibd", "reflux", "celiac", "diverticular", "gastroparesis"] },
+];
+
+const IBD_PHASE_DESCRIPTIONS: Record<IbdPhase, string> = {
+  remission: "Fibre-rich, Mediterranean-style",
+  flare: "Low-residue, extra protein",
+};
+
+const DIVERTICULAR_PHASE_DESCRIPTIONS: Record<DiverticularPhase, string> = {
+  longterm: "High-fibre (~30 g/day) to prevent flare-ups",
+  recovery: "Short-term low-fibre, as your doctor advised",
 };
 
 const PHASE_INFO: Record<FodmapPhase, { label: string; description: string }> = {
@@ -58,12 +92,17 @@ export function DietSection({ profile, onChange }: { profile: UserProfile; onCha
     onChange({ diets: on ? [...profile.diets, d] : profile.diets.filter((x) => x !== d) });
   return (
     <div className="flex flex-col gap-6">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Which diets do you need to follow? Pick all that apply.</legend>
-        {(Object.keys(DIET_INFO) as DietId[]).map((d) => (
-          <ChoiceChip key={d} checked={profile.diets.includes(d)} onChange={(on) => toggle(d, on)} {...DIET_INFO[d]} />
+      <div className="flex flex-col gap-4">
+        <p className="text-sm font-medium">Which diets do you need to follow? Pick all that apply.</p>
+        {DIET_GROUPS.map((group) => (
+          <fieldset key={group.title} className="flex flex-col gap-2">
+            <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">{group.title}</legend>
+            {group.diets.map((d) => (
+              <ChoiceChip key={d} checked={profile.diets.includes(d)} onChange={(on) => toggle(d, on)} {...DIET_INFO[d]} />
+            ))}
+          </fieldset>
         ))}
-      </fieldset>
+      </div>
 
       {profile.diets.includes("ckd") && (
         <fieldset className="flex flex-col gap-2">
@@ -120,6 +159,92 @@ export function DietSection({ profile, onChange }: { profile: UserProfile; onCha
               </div>
             </div>
           )}
+        </fieldset>
+      )}
+
+      {profile.diets.includes("ibd") && (
+        <>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">Which type of IBD?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {IBD_TYPES.map((t) => (
+                <ChoiceChip
+                  key={t}
+                  type="radio"
+                  name="ibd-type"
+                  checked={(profile.ibdType ?? "crohns") === t}
+                  onChange={() => onChange({ ibdType: t, ...(t === "uc" ? { ibdStricture: undefined } : {}) })}
+                  label={IBD_TYPE_LABELS[t]}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">How is it right now?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {IBD_PHASES.map((ph) => (
+                <ChoiceChip
+                  key={ph}
+                  type="radio"
+                  name="ibd-phase"
+                  checked={(profile.ibdPhase ?? "remission") === ph}
+                  onChange={() => onChange({ ibdPhase: ph })}
+                  label={IBD_PHASE_LABELS[ph]}
+                  description={IBD_PHASE_DESCRIPTIONS[ph]}
+                />
+              ))}
+            </div>
+            {(profile.ibdType ?? "crohns") === "crohns" && (
+              <div className="mt-2">
+                <ChoiceChip
+                  checked={!!profile.ibdStricture}
+                  onChange={(on) => onChange({ ibdStricture: on || undefined })}
+                  label="My doctor says I have a narrowing (stricture) in my bowel"
+                  description="Keeps every meal low-residue, even when you feel well"
+                />
+              </div>
+            )}
+          </fieldset>
+        </>
+      )}
+
+      {profile.diets.includes("reflux") && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">Which foods trigger your symptoms?</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {REFLUX_TRIGGERS.map((t) => {
+              const current = profile.refluxTriggers ?? DEFAULT_REFLUX_TRIGGERS;
+              return (
+                <ChoiceChip
+                  key={t}
+                  label={REFLUX_TRIGGER_LABELS[t]}
+                  checked={current.includes(t)}
+                  onChange={(on) => onChange({ refluxTriggers: on ? [...current, t] : current.filter((x) => x !== t) })}
+                />
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted">Not sure? Keep the defaults. Untick anything you tolerate well so you get more recipe variety.</p>
+        </fieldset>
+      )}
+
+      {profile.diets.includes("diverticular") && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">Diverticular phase</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {DIVERTICULAR_PHASES.map((ph) => (
+              <ChoiceChip
+                key={ph}
+                type="radio"
+                name="diverticular-phase"
+                checked={(profile.diverticularPhase ?? "longterm") === ph}
+                onChange={() => onChange({ diverticularPhase: ph })}
+                label={DIVERTICULAR_PHASE_LABELS[ph]}
+                description={DIVERTICULAR_PHASE_DESCRIPTIONS[ph]}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-muted">During an acute attack, follow your doctor's instructions. Some people need clear fluids only for a few days.</p>
         </fieldset>
       )}
     </div>
@@ -293,7 +418,15 @@ export function LabsSection({ profile, onChange }: { profile: UserProfile; onCha
 }
 
 const SOURCE_LABEL: Record<Limit["source"], string> = {
-  general: "General guidance", diabetic: "Diabetes", ckd: "Kidney", fodmap: "FODMAP", labs: "Your labs", user: "You", clinician: "Your care team",
+  general: "General guidance", diabetic: "Diabetes", ckd: "Kidney", fodmap: "FODMAP", ibd: "IBD", reflux: "Reflux / ulcer",
+  celiac: "Coeliac", diverticular: "Diverticular", gastroparesis: "Gastroparesis", labs: "Your labs", user: "You", clinician: "Your care team",
+};
+
+const GUT_FLAG_DESCRIPTIONS: Record<GutFlag, string> = {
+  gluten: "gluten (wheat, barley, rye)",
+  residue: "high-residue foods (nuts, seeds, skins, whole grains, beans, tough vegetables)",
+  acidic: "acidic foods (tomato, citrus, pineapple)",
+  allium: "onion and garlic",
 };
 
 function fmt(value: number, nutrient: Limit["nutrient"]) {
@@ -348,6 +481,11 @@ export function LimitsSummary({ rules }: { rules: ResolvedRules }) {
           </tbody>
         </table>
       </div>
+      {(rules.avoidGut ?? []).length > 0 && (
+        <p className="text-sm">
+          Left out of every meal: {(rules.avoidGut ?? []).map((f) => GUT_FLAG_DESCRIPTIONS[f]).join("; ")}.
+        </p>
+      )}
       {rules.fodmapRestricted.length > 0 && (
         <p className="text-sm">
           FODMAP groups kept low: {rules.fodmapRestricted.map((g) => FODMAP_LABELS[g]).join(", ")}.

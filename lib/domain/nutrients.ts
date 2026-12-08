@@ -1,4 +1,4 @@
-import { NUTRIENTS, type NutrientVector } from "./types";
+import { NUTRIENT_META, NUTRIENTS, type Nutrient, type NutrientVector } from "./types";
 
 export function zeroNutrients(): NutrientVector {
   return Object.fromEntries(NUTRIENTS.map((n) => [n, 0])) as NutrientVector;
@@ -28,4 +28,10 @@ export function n(partial: Partial<NutrientVector>): NutrientVector {
 export function round(value: number, digits = 0): number {
   const f = 10 ** digits;
   return Math.round(value * f) / f;
+}
+
+/** "1,234 mg" / "4.5 g": grams under 10 keep one decimal. */
+export function fmtAmount(value: number, nutrient: Nutrient) {
+  const rounded = NUTRIENT_META[nutrient].unit === "g" && value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
+  return `${rounded.toLocaleString("en-US")} ${NUTRIENT_META[nutrient].unit}`;
 }

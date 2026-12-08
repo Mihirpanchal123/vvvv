@@ -1,14 +1,22 @@
 "use client";
 
+import { DownloadMenu, planDownloadOptions } from "@/components/download-menu";
 import { fmtAmount } from "@/components/nutrient-meter";
 import { LimitsSummary } from "@/components/profile-form";
 import { Button, ButtonLink, Card, Spinner } from "@/components/ui";
 import { dayLabel, dayStatus } from "@/lib/client/plan-utils";
-import { FODMAP_LABELS, NUTRIENT_META } from "@/lib/domain/types";
+import { DIET_NAMES, FODMAP_LABELS, NUTRIENT_META } from "@/lib/domain/types";
 import { keyNutrients } from "@/lib/engine/explain";
 import { getRecipeInfo } from "@/lib/engine/recipe-info";
 import { limitsFor } from "@/lib/rules/resolve";
-import { CKD_STAGE_LABELS } from "@/lib/rules/profiles";
+import {
+  CKD_STAGE_LABELS,
+  DEFAULT_REFLUX_TRIGGERS,
+  DIVERTICULAR_PHASE_LABELS,
+  IBD_PHASE_LABELS,
+  IBD_TYPE_LABELS,
+  REFLUX_TRIGGER_LABELS,
+} from "@/lib/rules/profiles";
 import { useAppState } from "@/lib/store/app-state";
 
 /** Printable summary for the user's doctor or dietitian ("Save as PDF" from the print dialog). */
@@ -34,7 +42,10 @@ export default function ReportPage() {
     <div className="mx-auto max-w-4xl text-sm">
       <div className="no-print mb-6 flex flex-wrap justify-between gap-3">
         <p className="text-muted">Print this page or choose “Save as PDF” to share it with your care team.</p>
-        <Button onClick={() => window.print()}>Print / save as PDF</Button>
+        <div className="flex flex-wrap gap-2">
+          <DownloadMenu options={planDownloadOptions({ profile, plan, pantry: state.pantry })} />
+          <Button onClick={() => window.print()}>Print this report</Button>
+        </div>
       </div>
 
       <header className="mb-6 border-b border-line pb-4">
@@ -48,7 +59,25 @@ export default function ReportPage() {
       <section className="print-break mb-6">
         <h2 className="mb-2 text-lg font-semibold">Patient-entered profile</h2>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
-          <div><dt className="text-muted">Diets</dt><dd>{profile.diets.join(", ") || "none"}</dd></div>
+          <div><dt className="text-muted">Diets</dt><dd>{profile.diets.map((d) => DIET_NAMES[d]).join(", ") || "none"}</dd></div>
+          {profile.diets.includes("ibd") && (
+            <div>
+              <dt className="text-muted">IBD</dt>
+              <dd>
+                {IBD_TYPE_LABELS[profile.ibdType ?? "crohns"]}, {IBD_PHASE_LABELS[profile.ibdPhase ?? "remission"].toLowerCase()}
+                {profile.ibdStricture ? ", with stricture" : ""}
+              </dd>
+            </div>
+          )}
+          {profile.diets.includes("reflux") && (
+            <div>
+              <dt className="text-muted">Reflux triggers avoided</dt>
+              <dd>{(profile.refluxTriggers ?? DEFAULT_REFLUX_TRIGGERS).map((t) => REFLUX_TRIGGER_LABELS[t]).join(", ") || "none"}</dd>
+            </div>
+          )}
+          {profile.diets.includes("diverticular") && (
+            <div><dt className="text-muted">Diverticular phase</dt><dd>{DIVERTICULAR_PHASE_LABELS[profile.diverticularPhase ?? "longterm"]}</dd></div>
+          )}
           {profile.ckdStage && <div><dt className="text-muted">CKD</dt><dd>{CKD_STAGE_LABELS[profile.ckdStage]}</dd></div>}
           {profile.fodmapPhase && <div><dt className="text-muted">FODMAP phase</dt><dd className="capitalize">{profile.fodmapPhase}</dd></div>}
           {profile.fodmapTriggers?.length ? <div><dt className="text-muted">FODMAP triggers</dt><dd>{profile.fodmapTriggers.map((g) => FODMAP_LABELS[g]).join(", ")}</dd></div> : null}

@@ -1,8 +1,8 @@
 # MedPlate — meal planner for medical diets
 
-Weekly meal plans and grocery lists for **diabetic**, **chronic kidney disease (CKD)** and **low-FODMAP** diets, including combinations such as diabetes + CKD. It isn't a calorie counter. Each day is solved so that it stays within the user's medical limits, and every meal explains how it fits.
+Weekly meal plans and grocery lists for **diabetic**, **chronic kidney disease (CKD)** and digestive diets: **low-FODMAP (IBS)**, **Crohn's disease / ulcerative colitis**, **reflux, gastritis & stomach ulcer**, **coeliac disease**, **diverticular disease** and **gastroparesis**. Combinations such as diabetes + CKD or Crohn's + coeliac are supported. It isn't a calorie counter. Each day is solved so that it stays within the user's medical limits, and every meal explains how it fits.
 
-> MedPlate is a planning tool, not medical advice. Default limits come from published guidance (ADA, KDOQI 2020, the Monash low-FODMAP protocol) and can all be overridden with values from the user's care team.
+> MedPlate is a planning tool, not medical advice. Default limits come from published guidance (ADA, KDOQI 2020, the Monash low-FODMAP protocol, ESPEN/IOIBD for IBD, ACG for GERD and gastroparesis, AGA for diverticulitis) and can all be overridden with values from the user's care team.
 
 ## Quick start
 
@@ -34,6 +34,12 @@ UserProfile ──resolveRules──▶ ResolvedRules ──buildCandidates─�
   - Diabetes: a hard 30–60 g carbohydrate band at each main meal, plus fibre, added-sugar and saturated-fat targets.
   - CKD: sodium, potassium, phosphorus and protein limits by stage or dialysis type, tightened by lab values (K > 5.0, PO₄ > 4.5), with a fluid budget on dialysis.
   - FODMAP: the restricted groups depend on the phase.
+  - Digestive conditions work through ingredient flags (`gut` in `lib/data/ingredients.ts`: `gluten`, `residue`, `acidic`, `allium`). A recipe containing any flagged ingredient is excluded, and the reason names the ingredient.
+    - Crohn's / ulcerative colitis: during a flare, or with a stricture, the diet is low-residue (no nuts, seeds, skins, whole grains, beans or tough vegetables), capped at ≤ 15 g fibre/day, with a 1.2 g/kg protein target in flares. In remission it aims for ≥ 25 g fibre.
+    - Reflux, gastritis & ulcer: the user picks triggers. Acidic foods and fatty meals are on by default; onion/garlic is optional. Fatty meals means ≤ 20 g fat per main meal.
+    - Coeliac: strict gluten-free, plus label tips for oats, broth and gluten-free products.
+    - Diverticular disease: low-residue with ≤ 15 g fibre while recovering from diverticulitis, then ≥ 30 g fibre long term.
+    - Gastroparesis: low-residue, ≤ 15 g fibre/day and ≤ 15 g fat per main meal.
   - When diets are combined, each nutrient takes the strictest limit. Contradictions, such as a minimum above a safety maximum, are surfaced to the user: the maximum is kept and the minimum is dropped.
   - User and clinician overrides replace the defaults.
 - **`lib/engine/`** builds the plan.
@@ -55,13 +61,14 @@ UserProfile ──resolveRules──▶ ResolvedRules ──buildCandidates─�
 
 | Route | Purpose |
 |---|---|
-| `/onboarding` | Diet → CKD stage / FODMAP phase → body stats & labs → allergies & dislikes → review of resolved limits |
+| `/onboarding` | Diet → CKD stage / FODMAP phase / IBD type & phase / reflux triggers / diverticular phase → body stats & labs → allergies & dislikes → review of resolved limits |
 | `/plan` | 7-day view, daily nutrient meters, meal detail ("how it fits"), swap, lock, regenerate |
 | `/grocery` | Aisle-sorted checklist (whole week or half week), pantry, copy/share, print |
 | `/recipes`, `/recipes/[id]` | Library annotated with whether each recipe fits *your* rules, and why not |
 | `/fodmap` | Guided reintroduction: 3-day dose escalation, symptom log, washout, then a switch to personalisation |
 | `/settings` | Edit profile, labs, custom limits ("set by my dietitian"), export or delete data, account |
 | `/report` | Printable summary for the care team (save as PDF from the print dialog) |
+| Download menu (`/plan`, `/grocery`, `/report`) | One-click files built in the browser: the full plan as a PDF (diet, limits, meals, daily totals, recipes, grocery list), and CSV spreadsheets of the meal plan and grocery list that open in Excel, Numbers or Google Sheets. jsPDF loads only when a PDF is requested (`lib/export/`). |
 | `POST /api/plan`, `POST /api/swap` | Zod-validated engine endpoints |
 
 ## Accounts (Supabase)
@@ -93,7 +100,7 @@ Plan generation runs inside a function and takes up to about 4 s for the hardest
 
 ## Before a public launch
 
-- **Clinical review.** Nutrient values are USDA SR Legacy approximations. FODMAP thresholds are approximations from published literature, and the Monash data is proprietary, so either license it or have a registered dietitian review `lib/data/ingredients.ts`. The recipe library and the reintroduction doses also need dietitian review.
+- **Clinical review.** Nutrient values are USDA SR Legacy approximations. The digestive `gut` flags (which foods count as high-residue, acidic and so on) and the fibre and fat caps for gut conditions also need dietitian review. FODMAP thresholds are approximations from published literature, and the Monash data is proprietary, so either license it or have a registered dietitian review `lib/data/ingredients.ts`. The recipe library and the reintroduction doses also need dietitian review.
 - **Energy on renal diets.** With CKD protein and phosphorus caps combined with diabetic carb limits, plans average about 95% of the energy target. The hardest case is dialysis + diabetes + low-FODMAP for a large adult, which reaches about 72%: 1.0 g/kg protein under a 900 mg phosphorus cap with 60 g carb meals leaves little room. The app warns below 85%, and a dietitian may add a renal supplement.
 - **Content scale.** There are 157 recipes, which meets the 150+ target. `npm run validate:recipes` and the per-diet coverage tests guard new content.
 - **USDA import.** There is no automated FoodData Central import yet; nutrient values were entered by hand.

@@ -5,6 +5,7 @@ import {
   FODMAP_GROUPS,
   type Allergen,
   type FodmapGroup,
+  type GutFlag,
   type Ingredient,
   type NutrientVector,
   type Recipe,
@@ -34,6 +35,7 @@ export function analyzeRecipe(recipe: Recipe, ingredients: ReadonlyMap<string, I
   let total = zeroNutrients();
   const fodmapLoad = Object.fromEntries(FODMAP_GROUPS.map((g) => [g, 0])) as Record<FodmapGroup, number>;
   const allergens = new Set<Allergen>();
+  const gut = new Set<GutFlag>();
   let glycemicLoad = 0;
   let phosphateAdditive = false;
   let leached = false;
@@ -50,6 +52,7 @@ export function analyzeRecipe(recipe: Recipe, ingredients: ReadonlyMap<string, I
     for (const g of FODMAP_GROUPS) fodmapLoad[g] += load[g];
 
     ing.allergens?.forEach((a) => allergens.add(a));
+    ing.gut?.forEach((f) => gut.add(f));
     if (ing.gi !== undefined) {
       const availableCarb = Math.max(0, ing.per100g.carb - ing.per100g.fiber) * (perServingG / 100);
       glycemicLoad += (ing.gi * availableCarb) / 100;
@@ -67,6 +70,7 @@ export function analyzeRecipe(recipe: Recipe, ingredients: ReadonlyMap<string, I
     allergens: [...allergens],
     phosphateAdditive,
     leached,
+    gut: [...gut],
     keyIngredients,
   };
 }

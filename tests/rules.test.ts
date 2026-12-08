@@ -103,3 +103,63 @@ describe("energyTarget", () => {
     expect(energyTarget(tiny)).toBeGreaterThanOrEqual(25 * 90 - 25);
   });
 });
+
+describe("digestive conditions", () => {
+  it("makes an IBD flare low-residue with a fibre cap and a higher protein target", () => {
+    const rules = resolveRules(profile({ diets: ["ibd"], ibdType: "crohns", ibdPhase: "flare" }));
+    expect(rules.avoidGut).toEqual(["residue"]);
+    expect(limitsFor(rules, "day", "fiber").max).toMatchObject({ value: 15, hard: true, source: "ibd" });
+    expect(limitsFor(rules, "day", "protein").min).toMatchObject({ value: Math.round(1.2 * 72), source: "ibd" });
+  });
+
+  it("encourages fibre in IBD remission, unless there is a stricture", () => {
+    const remission = resolveRules(profile({ diets: ["ibd"], ibdPhase: "remission" }));
+    expect(remission.avoidGut).toEqual([]);
+    expect(limitsFor(remission, "day", "fiber").min).toMatchObject({ value: 25, hard: false });
+    const stricture = resolveRules(profile({ diets: ["ibd"], ibdPhase: "remission", ibdStricture: true }));
+    expect(stricture.avoidGut).toEqual(["residue"]);
+    expect(limitsFor(stricture, "day", "fiber").min).toBeUndefined();
+  });
+
+  it("keeps the low-residue fibre cap over the diabetic fibre target", () => {
+    const rules = resolveRules(profile({ diets: ["diabetic", "ibd"], ibdPhase: "flare" }));
+    expect(limitsFor(rules, "day", "fiber").max?.value).toBe(15);
+    expect(limitsFor(rules, "day", "fiber").min).toBeUndefined();
+    expect(rules.conflicts.join(" ")).toMatch(/fibre minimum 25/);
+  });
+
+  it("applies the default reflux triggers and per-meal fat cap", () => {
+    const rules = resolveRules(profile({ diets: ["reflux"] }));
+    expect(rules.avoidGut).toEqual(["acidic"]);
+    expect(limitsFor(rules, "dinner", "fat").max).toMatchObject({ value: 20, hard: true });
+    const custom = resolveRules(profile({ diets: ["reflux"], refluxTriggers: ["allium"] }));
+    expect(custom.avoidGut).toEqual(["allium"]);
+    expect(custom.limits.some((l) => l.nutrient === "fat")).toBe(false);
+  });
+
+  it("excludes gluten for coeliac disease", () => {
+    expect(resolveRules(profile({ diets: ["celiac"] })).avoidGut).toEqual(["gluten"]);
+  });
+
+  it("switches diverticular disease between low-fibre recovery and high-fibre long term", () => {
+    const recovery = resolveRules(profile({ diets: ["diverticular"], diverticularPhase: "recovery" }));
+    expect(recovery.avoidGut).toEqual(["residue"]);
+    expect(limitsFor(recovery, "day", "fiber").max?.value).toBe(15);
+    const longterm = resolveRules(profile({ diets: ["diverticular"], diverticularPhase: "longterm" }));
+    expect(longterm.avoidGut).toEqual([]);
+    expect(limitsFor(longterm, "day", "fiber").min?.value).toBe(30);
+  });
+
+  it("caps fibre and fat per meal for gastroparesis", () => {
+    const rules = resolveRules(profile({ diets: ["gastroparesis"] }));
+    expect(rules.avoidGut).toEqual(["residue"]);
+    expect(limitsFor(rules, "day", "fiber").max?.value).toBe(15);
+    expect(limitsFor(rules, "lunch", "fat").max?.value).toBe(15);
+  });
+
+  it("merges flags from several gut diets and shows shared notes once", () => {
+    const rules = resolveRules(profile({ diets: ["celiac", "gastroparesis", "diverticular"], diverticularPhase: "recovery" }));
+    expect(rules.avoidGut).toEqual(["gluten", "residue"]);
+    expect(rules.notes.filter((n) => n.startsWith("Low-residue")).length).toBe(1);
+  });
+});

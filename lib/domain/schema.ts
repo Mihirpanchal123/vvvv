@@ -1,5 +1,17 @@
 import { z } from "zod";
-import { ALLERGENS, CKD_STAGES, DIETS, FODMAP_GROUPS, FODMAP_PHASES, NUTRIENTS, SLOTS } from "./types";
+import {
+  ALLERGENS,
+  CKD_STAGES,
+  DIETS,
+  DIVERTICULAR_PHASES,
+  FODMAP_GROUPS,
+  FODMAP_PHASES,
+  IBD_PHASES,
+  IBD_TYPES,
+  NUTRIENTS,
+  REFLUX_TRIGGERS,
+  SLOTS,
+} from "./types";
 
 export const limitOverrideSchema = z.object({
   scope: z.enum(["day", ...SLOTS]),
@@ -15,10 +27,15 @@ export const profileSchema = z.object({
   heightCm: z.number().min(120).max(230),
   weightKg: z.number().min(30).max(300),
   activity: z.enum(["sedentary", "light", "moderate", "active"]),
-  diets: z.array(z.enum(DIETS)).max(3),
+  diets: z.array(z.enum(DIETS)).max(DIETS.length),
   ckdStage: z.enum(CKD_STAGES).optional(),
   fodmapPhase: z.enum(FODMAP_PHASES).optional(),
   fodmapTriggers: z.array(z.enum(FODMAP_GROUPS)).optional(),
+  ibdType: z.enum(IBD_TYPES).optional(),
+  ibdPhase: z.enum(IBD_PHASES).optional(),
+  ibdStricture: z.boolean().optional(),
+  refluxTriggers: z.array(z.enum(REFLUX_TRIGGERS)).optional(),
+  diverticularPhase: z.enum(DIVERTICULAR_PHASES).optional(),
   allergies: z.array(z.enum(ALLERGENS)),
   dislikedIngredients: z.array(z.string().max(64)).max(200),
   householdSize: z.number().int().min(1).max(12),

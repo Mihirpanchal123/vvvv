@@ -10,7 +10,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "MedPlate — meal plans for medical diets", template: "%s · MedPlate" },
   description:
-    "Weekly meal plans and grocery lists built around diabetic, kidney (CKD) and low-FODMAP diets — with every limit explained.",
+    "Weekly meal plans and grocery lists built around diabetic, kidney (CKD) and digestive diets (low-FODMAP, Crohn's and colitis, reflux, coeliac) — with every limit explained.",
 };
 
 export const viewport: Viewport = {

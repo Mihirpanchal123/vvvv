@@ -2,6 +2,7 @@
 
 import type { DayPlan, PlannedMeal, Slot, UserProfile, WeekPlan } from "@/lib/domain/types";
 import type { LockedMeal } from "@/lib/engine/solve";
+import { DEFAULT_REFLUX_TRIGGERS } from "@/lib/rules/profiles";
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -12,11 +13,18 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 /** Normalize a profile so it always passes server validation (strip undefined lab values etc.). */
 export function cleanProfile(p: UserProfile): UserProfile {
+  const ibd = p.diets.includes("ibd");
   const labs = Object.fromEntries(Object.entries(p.labs ?? {}).filter(([, v]) => typeof v === "number" && !Number.isNaN(v)));
   return {
     ...p,
     ckdStage: p.diets.includes("ckd") ? (p.ckdStage ?? "3b") : undefined,
     fodmapPhase: p.diets.includes("fodmap") ? (p.fodmapPhase ?? "elimination") : undefined,
+    ibdType: ibd ? (p.ibdType ?? "crohns") : undefined,
+    ibdPhase: ibd ? (p.ibdPhase ?? "remission") : undefined,
+    // Strictures are a Crohn's complication; the option is only offered for Crohn's.
+    ibdStricture: ibd && (p.ibdType ?? "crohns") === "crohns" && p.ibdStricture ? true : undefined,
+    refluxTriggers: p.diets.includes("reflux") ? (p.refluxTriggers ?? DEFAULT_REFLUX_TRIGGERS) : undefined,
+    diverticularPhase: p.diets.includes("diverticular") ? (p.diverticularPhase ?? "longterm") : undefined,
     labs: Object.keys(labs).length ? labs : undefined,
   };
 }

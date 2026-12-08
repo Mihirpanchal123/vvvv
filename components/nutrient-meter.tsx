@@ -1,9 +1,7 @@
+import { fmtAmount } from "@/lib/domain/nutrients";
 import { NUTRIENT_META, type Nutrient } from "@/lib/domain/types";
 
-export function fmtAmount(value: number, nutrient: Nutrient) {
-  const rounded = NUTRIENT_META[nutrient].unit === "g" && value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
-  return `${rounded.toLocaleString("en-US")} ${NUTRIENT_META[nutrient].unit}`;
-}
+export { fmtAmount };
 
 export function gramsLabel(g: number) {
   return g >= 10 ? `${Math.round(g)} g` : `${Math.round(g * 10) / 10} g`;

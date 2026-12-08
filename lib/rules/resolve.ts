@@ -1,4 +1,5 @@
 import {
+  GUT_FLAGS,
   NUTRIENT_META,
   type FodmapGroup,
   type Limit,
@@ -8,7 +9,18 @@ import {
   type UserProfile,
 } from "@/lib/domain/types";
 import { energyTarget } from "./energy";
-import { ckdRules, diabeticRules, fodmapRules, generalRules, type DietRuleOutput } from "./profiles";
+import {
+  celiacRules,
+  ckdRules,
+  diabeticRules,
+  diverticularRules,
+  fodmapRules,
+  gastroparesisRules,
+  generalRules,
+  ibdRules,
+  refluxRules,
+  type DietRuleOutput,
+} from "./profiles";
 
 const key = (l: Pick<Limit, "scope" | "nutrient" | "op">) => `${l.scope}|${l.nutrient}|${l.op}`;
 const stricter = (op: "min" | "max", a: number, b: number) => (op === "max" ? a < b : a > b);
@@ -73,9 +85,15 @@ export function resolveRules(profile: UserProfile): ResolvedRules {
   if (profile.diets.includes("diabetic")) outputs.push(diabeticRules(profile, kcal));
   if (profile.diets.includes("ckd")) outputs.push(ckdRules(profile));
   if (profile.diets.includes("fodmap")) outputs.push(fodmapRules(profile));
+  if (profile.diets.includes("ibd")) outputs.push(ibdRules(profile));
+  if (profile.diets.includes("reflux")) outputs.push(refluxRules(profile));
+  if (profile.diets.includes("celiac")) outputs.push(celiacRules());
+  if (profile.diets.includes("diverticular")) outputs.push(diverticularRules(profile));
+  if (profile.diets.includes("gastroparesis")) outputs.push(gastroparesisRules(profile));
 
   const conflicts: string[] = [];
-  const notes = outputs.flatMap((o) => o.notes);
+  // Several gut diets share notes (e.g. the low-residue advice); show each once.
+  const notes = [...new Set(outputs.flatMap((o) => o.notes))];
   let limits = mergeLimits(outputs.flatMap((o) => o.limits));
 
   // User / clinician overrides replace every default for that (scope, nutrient, direction).
@@ -102,6 +120,12 @@ export function resolveRules(profile: UserProfile): ResolvedRules {
   if (profile.diets.includes("diabetic") && profile.diets.includes("fodmap")) {
     notes.push("Diabetes + low-FODMAP: fibre comes mainly from oats, chia, quinoa, berries and low-FODMAP vegetables.");
   }
+  if (profile.diets.includes("ibd") && profile.diets.includes("fodmap")) {
+    notes.push("IBD + low-FODMAP: low-FODMAP can ease IBS-type symptoms when inflammation is under control, but it doesn't treat a flare.");
+  }
+  if (profile.diets.includes("celiac") && profile.diets.includes("diabetic")) {
+    notes.push("Coeliac + diabetes: gluten-free breads and pastas are often higher-GI, so the plan leans on oats (gluten-free), quinoa, potatoes and legumes for carbohydrate.");
+  }
 
   return {
     energyTarget: kcal,
@@ -110,6 +134,7 @@ export function resolveRules(profile: UserProfile): ResolvedRules {
     fodmapRestricted: [...fodmapRestricted],
     excludeAllergens: profile.allergies,
     excludeIngredients: profile.dislikedIngredients,
+    avoidGut: GUT_FLAGS.filter((f) => outputs.some((o) => o.avoidGut?.includes(f))),
     avoidPhosphateAdditives: outputs.some((o) => o.avoidPhosphateAdditives),
     preferLowGlycemic: outputs.some((o) => o.preferLowGlycemic),
     diets: profile.diets,

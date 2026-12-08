@@ -1,8 +1,13 @@
 import {
   FODMAP_GROUPS,
   type CkdStage,
+  type DiverticularPhase,
   type FodmapGroup,
+  type GutFlag,
+  type IbdPhase,
+  type IbdType,
   type Limit,
+  type RefluxTrigger,
   type Slot,
   type UserProfile,
 } from "@/lib/domain/types";
@@ -10,7 +15,9 @@ import {
 /**
  * Diet rule profiles. Each returns the limits that diet implies for a given user.
  * Defaults are drawn from widely published guidance (ADA Standards of Care, KDOQI 2020 nutrition guideline,
- * Monash low-FODMAP protocol) and are intentionally editable — the user's care team has the final say.
+ * Monash low-FODMAP protocol, ESPEN 2023 IBD guideline, IOIBD 2020 dietary guidance, ACG 2022 GERD and
+ * gastroparesis guidelines, AGA 2021 diverticulitis guideline) and are intentionally editable — the user's
+ * care team has the final say.
  */
 
 const MAIN_MEALS: Slot[] = ["breakfast", "lunch", "dinner"];
@@ -19,6 +26,8 @@ export interface DietRuleOutput {
   limits: Limit[];
   notes: string[];
   fodmapRestricted?: FodmapGroup[];
+  /** Digestive flags whose ingredients must not be planned. */
+  avoidGut?: GutFlag[];
   avoidPhosphateAdditives?: boolean;
   preferLowGlycemic?: boolean;
 }
@@ -162,4 +171,142 @@ export function fodmapRules(p: UserProfile): DietRuleOutput {
         : "Reintroduction phase: your everyday meals stay low-FODMAP while you test one group at a time.",
     ],
   };
+}
+
+// ── Digestive (gut) conditions ───────────────────────────────────────────────
+
+/** Fibre ceiling for a low-residue diet (typical guidance: 10–15 g/day). */
+export const LOW_RESIDUE_FIBER_MAX = 15;
+
+const LOW_RESIDUE_NOTE =
+  "Low-residue: nuts, seeds, skins, whole grains, beans and tough vegetables are left out. Peel and deseed cucumber, tomato, pepper and courgette, and cook vegetables until soft.";
+
+export const IBD_TYPE_LABELS: Record<IbdType, string> = {
+  crohns: "Crohn's disease",
+  uc: "Ulcerative colitis",
+};
+
+export const IBD_PHASE_LABELS: Record<IbdPhase, string> = {
+  remission: "Remission (feeling well)",
+  flare: "Flare (active symptoms)",
+};
+
+export const DIVERTICULAR_PHASE_LABELS: Record<DiverticularPhase, string> = {
+  longterm: "Long-term (no current flare)",
+  recovery: "Recovering from diverticulitis",
+};
+
+export const REFLUX_TRIGGER_LABELS: Record<RefluxTrigger, string> = {
+  acidic: "Acidic foods (tomato, citrus, pineapple)",
+  fatty: "Large or fatty meals",
+  allium: "Onion and garlic",
+};
+
+export const DEFAULT_REFLUX_TRIGGERS: RefluxTrigger[] = ["acidic", "fatty"];
+
+/** Crohn's disease and ulcerative colitis. */
+export function ibdRules(p: UserProfile): DietRuleOutput {
+  const type = p.ibdType ?? "crohns";
+  const phase = p.ibdPhase ?? "remission";
+  const stricture = !!p.ibdStricture;
+  const name = IBD_TYPE_LABELS[type];
+  const limits: Limit[] = [];
+  const notes: string[] = [];
+  const lowResidue = phase === "flare" || stricture;
+
+  if (lowResidue) {
+    const why = stricture ? "Bowel narrowing (stricture)" : `${name} flare`;
+    limits.push({ scope: "day", nutrient: "fiber", op: "max", value: LOW_RESIDUE_FIBER_MAX, hard: true, source: "ibd", reason: `${why}: low-residue diet, ≤ ${LOW_RESIDUE_FIBER_MAX} g fibre/day` });
+    notes.push(LOW_RESIDUE_NOTE);
+    if (stricture) notes.push("With a stricture, bulky fibre can cause a blockage. Seek urgent care for cramping pain with vomiting or a swollen belly.");
+  } else {
+    limits.push({ scope: "day", nutrient: "fiber", op: "min", value: 25, hard: false, source: "ibd", reason: "IBD in remission: fibre from fruit, vegetables and grains is encouraged" });
+  }
+
+  if (phase === "flare") {
+    limits.push({ scope: "day", nutrient: "protein", op: "min", value: Math.round(1.2 * p.weightKg), hard: false, source: "ibd", reason: "Active IBD: about 1.2 g protein/kg to limit muscle loss" });
+    notes.push(
+      `${name} flare: smaller, more frequent meals are often easier. Drink enough to replace fluid lost through diarrhoea. Switch back to remission in your profile once symptoms settle so fibre can return.`,
+      "Dairy can be harder to tolerate during a flare. If it makes symptoms worse, add lactose as a trigger under Low-FODMAP (personalisation) or tick Dairy under allergies.",
+    );
+  } else {
+    notes.push(
+      type === "uc"
+        ? "Ulcerative colitis in remission: a Mediterranean-style diet is recommended, with less red and processed meat and more fish."
+        : "Crohn's in remission: a Mediterranean-style diet is recommended, with fewer ultra-processed foods containing emulsifiers (carrageenan, CMC, polysorbate-80). These recipes are cooked from whole ingredients.",
+    );
+  }
+  notes.push("IBD can cause low iron, vitamin D and B12. Ask your care team whether you need blood tests or supplements.");
+  return { limits, notes, avoidGut: lowResidue ? ["residue"] : [] };
+}
+
+/** Acid reflux (GERD), gastritis and stomach / duodenal ulcer. */
+export function refluxRules(p: UserProfile): DietRuleOutput {
+  const triggers = p.refluxTriggers ?? DEFAULT_REFLUX_TRIGGERS;
+  const limits: Limit[] = [];
+  if (triggers.includes("fatty")) {
+    for (const slot of MAIN_MEALS) {
+      limits.push({ scope: slot, nutrient: "fat", op: "max", value: 20, hard: true, source: "reflux", reason: "Large, fatty meals relax the valve at the top of the stomach: ≤ 20 g fat per meal" });
+    }
+  }
+  const avoidGut = triggers.filter((t): t is "acidic" | "allium" => t === "acidic" || t === "allium");
+  const notes = [
+    "Coffee, alcohol, chocolate, peppermint, fizzy drinks and chilli are common triggers. They aren't in these recipes, but watch what you drink and add.",
+    "Finish your last meal at least 3 hours before lying down, and keep portions moderate.",
+  ];
+  if (triggers.includes("acidic")) notes.push("A small squeeze of lemon in dressings is kept. Leave it out if it bothers you.");
+  notes.push("Diet eases symptoms but doesn't heal an ulcer. Medication, and H. pylori treatment if you test positive, does. Ask your doctor before taking anti-inflammatory painkillers such as ibuprofen or aspirin.");
+  return { limits, notes, avoidGut };
+}
+
+/** Coeliac disease: strict, lifelong gluten-free. */
+export function celiacRules(): DietRuleOutput {
+  return {
+    limits: [],
+    avoidGut: ["gluten"],
+    notes: [
+      "Strict gluten-free: recipes with wheat, barley or rye (including regular soy sauce and couscous) are excluded.",
+      "Even crumbs matter. Use a separate toaster and butter, and check labels on oats, broth, sauces and spice mixes for a gluten-free claim.",
+    ],
+  };
+}
+
+/** Diverticular disease and recovery from diverticulitis. */
+export function diverticularRules(p: UserProfile): DietRuleOutput {
+  const phase = p.diverticularPhase ?? "longterm";
+  if (phase === "recovery") {
+    return {
+      limits: [{ scope: "day", nutrient: "fiber", op: "max", value: LOW_RESIDUE_FIBER_MAX, hard: true, source: "diverticular", reason: `Recovering from diverticulitis: low-fibre diet, ≤ ${LOW_RESIDUE_FIBER_MAX} g/day` }],
+      avoidGut: ["residue"],
+      notes: [
+        LOW_RESIDUE_NOTE,
+        "Low fibre is only for a short time while you recover, as your doctor advises. Then switch to the long-term phase and build fibre back up gradually.",
+      ],
+    };
+  }
+  return {
+    limits: [{ scope: "day", nutrient: "fiber", op: "min", value: 30, hard: false, source: "diverticular", reason: "Diverticular disease: a high-fibre diet (~30 g/day) lowers the risk of flare-ups" }],
+    notes: [
+      "Nuts, seeds and popcorn don't need to be avoided. That older advice isn't supported by evidence.",
+      "Increase fibre gradually and drink plenty of fluid with it.",
+    ],
+  };
+}
+
+/** Gastroparesis (delayed stomach emptying). */
+export function gastroparesisRules(p: UserProfile): DietRuleOutput {
+  const limits: Limit[] = [
+    { scope: "day", nutrient: "fiber", op: "max", value: LOW_RESIDUE_FIBER_MAX, hard: true, source: "gastroparesis", reason: `Gastroparesis: fibre slows emptying, ≤ ${LOW_RESIDUE_FIBER_MAX} g/day` },
+  ];
+  for (const slot of MAIN_MEALS) {
+    limits.push({ scope: slot, nutrient: "fat", op: "max", value: 15, hard: true, source: "gastroparesis", reason: "Gastroparesis: fat in solid food slows emptying, ≤ 15 g per meal" });
+  }
+  const notes = [
+    LOW_RESIDUE_NOTE,
+    "Eat smaller meals more often and chew well. Soups and soft or blended meals leave the stomach faster than solid food.",
+    "On bad days, liquid meals (smoothies, soups, nutrition drinks) are often tolerated better. Fat in drinks is easier to handle than fat in solid food.",
+  ];
+  if (!p.slots.includes("snack")) notes.push("Consider adding the snack to your plan: smaller, more frequent meals help with gastroparesis.");
+  if (p.diets.includes("diabetic")) notes.push("Gastroparesis can make blood glucose after meals unpredictable. Ask your care team about timing insulin or medication.");
+  return { limits, notes, avoidGut: ["residue"] };
 }
